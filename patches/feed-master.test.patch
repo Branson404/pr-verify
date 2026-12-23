@@ -1,0 +1,17 @@
+diff --git a/app/config/config_test.go b/app/config/config_test.go
+index 23aa99f..62d6d5c 100644
+--- a/app/config/config_test.go
++++ b/app/config/config_test.go
+@@ -178,6 +178,12 @@ func TestFilter(t *testing.T) {
+ 			&syntax.Error{Code: "missing closing )", Expr: "("},
+ 			false,
+ 		},
++		{
++			Filter{Title: "(", Invert: true},
++			rssfeed.Item{Title: "Title"},
++			&syntax.Error{Code: "missing closing )", Expr: "("},
++			false,
++		},
+ 	}
+ 
+ 	for i, tb := range tbl {

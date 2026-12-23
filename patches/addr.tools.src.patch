@@ -1,0 +1,23 @@
+diff --git a/internal/dnsutil/collections.go b/internal/dnsutil/collections.go
+index 2fb52ae..d8fae12 100644
+--- a/internal/dnsutil/collections.go
++++ b/internal/dnsutil/collections.go
+@@ -2,6 +2,7 @@ package dnsutil
+ 
+ import (
+ 	"encoding/json"
++	"fmt"
+ 
+ 	"github.com/miekg/dns"
+ )
+@@ -46,6 +47,10 @@ func (p *StaticRecords) UnmarshalJSON(data []byte) error {
+ 		if err != nil {
+ 			return err
+ 		}
++		if s[i] == nil {
++			// NewRR returns nil with no error if str contains no record
++			return fmt.Errorf("no record found in %q", str)
++		}
+ 	}
+ 	*p = s
+ 	return nil

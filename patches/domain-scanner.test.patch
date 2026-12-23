@@ -1,0 +1,47 @@
+diff --git a/internal/scanner/scanner_test.go b/internal/scanner/scanner_test.go
+index 3beeb10..0938d8c 100644
+--- a/internal/scanner/scanner_test.go
++++ b/internal/scanner/scanner_test.go
+@@ -175,3 +175,18 @@ func TestEstimate(t *testing.T) {
+ 		t.Fatal("expected large scan")
+ 	}
+ }
++
++// A huge scan with a delay used to overflow time.Duration and report a
++// negative or wrapped-around time.
++func TestEstimateDurationDoesNotOverflow(t *testing.T) {
++	c := DefaultConfig()
++	c.Length, c.Pattern, c.DelayMs, c.Workers = 8, "a", 1000, 10 // 36^8 candidates
++	est := EstimateScan(c)
++	if est.Duration <= 0 || est.DurationS <= 0 {
++		t.Fatalf("duration = %v (%vs), want a positive estimate", est.Duration, est.DurationS)
++	}
++	want := float64(est.Total) * 1000 / 1000 / 10 // seconds
++	if est.DurationS < want*0.99 || est.DurationS > want*1.01 {
++		t.Fatalf("DurationS = %v, want about %v", est.DurationS, want)
++	}
++}
+diff --git a/internal/stats/stats_test.go b/internal/stats/stats_test.go
+index 76b4974..3c6ef02 100644
+--- a/internal/stats/stats_test.go
++++ b/internal/stats/stats_test.go
+@@ -91,3 +91,19 @@ func TestRenderer(t *testing.T) {
+ 		t.Fatal("stdout redirected to /dev/null should not be a terminal")
+ 	}
+ }
++
++// Early in a huge scan the remaining count divided by a small QPS is far
++// beyond what time.Duration can hold; the ETA used to wrap around.
++func TestCalculateETAHugeScan(t *testing.T) {
++	c := NewCollector(1<<50, 4)
++	c.startTime = time.Now().Add(-2 * time.Second)
++	for i := 0; i < 4; i++ {
++		c.IncrementProcessed()
++	}
++	if eta := c.CalculateETA(); eta <= 0 {
++		t.Fatalf("eta = %v, want a large positive value", eta)
++	}
++	if got := c.Snapshot().ETASeconds; got <= 0 {
++		t.Fatalf("ETASeconds = %v, want positive", got)
++	}
++}

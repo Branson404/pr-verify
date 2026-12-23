@@ -1,0 +1,28 @@
+diff --git a/pkg/analyzer/headers_test.go b/pkg/analyzer/headers_test.go
+index b0fe5da..fdf7314 100644
+--- a/pkg/analyzer/headers_test.go
++++ b/pkg/analyzer/headers_test.go
+@@ -1120,6 +1120,23 @@ func TestHeaderAnalyzer_ParseEmailDate(t *testing.T) {
+ 			expectMonth: 10,
+ 			expectDay:   24,
+ 		},
++		{
++			// RFC 5322 section 3.3 makes the seconds optional.
++			name:        "Without seconds",
++			dateStr:     "Mon, 2 Jan 2006 15:04 -0700",
++			expectError: false,
++			expectYear:  2006,
++			expectMonth: 1,
++			expectDay:   2,
++		},
++		{
++			name:        "Without day of week nor seconds",
++			dateStr:     "2 Jan 2006 15:04 +0000 (UTC)",
++			expectError: false,
++			expectYear:  2006,
++			expectMonth: 1,
++			expectDay:   2,
++		},
+ 		{
+ 			name:        "Invalid date format",
+ 			dateStr:     "not a date",

@@ -1,0 +1,75 @@
+diff --git a/minio/data_source_minio_iam_policy_document_test.go b/minio/data_source_minio_iam_policy_document_test.go
+index 80ebd0f..6883b83 100644
+--- a/minio/data_source_minio_iam_policy_document_test.go
++++ b/minio/data_source_minio_iam_policy_document_test.go
+@@ -1,11 +1,13 @@
+ package minio
+ 
+ import (
++	"encoding/json"
+ 	"regexp"
+ 	"strings"
+ 	"testing"
+ 
+ 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
++	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+ )
+ 
+ func TestDataSourceMinioIAMPolicyDocumentReplaceVarsInList_unexpectedType(t *testing.T) {
+@@ -21,6 +23,56 @@ func TestDataSourceMinioIAMPolicyDocumentReplaceVarsInList_unexpectedType(t *tes
+ 	}
+ }
+ 
++func TestDataSourceMinioIAMPolicyDocumentMakeConditions_keepsEveryCondition(t *testing.T) {
++	condition := func(test, variable string, values ...interface{}) interface{} {
++		return map[string]interface{}{
++			"test":     test,
++			"variable": variable,
++			"values":   schema.NewSet(schema.HashString, values),
++		}
++	}
++
++	got, err := dataSourceMinioIAMPolicyDocumentMakeConditions([]interface{}{
++		condition("StringLike", "s3:prefix", "home/"),
++		condition("StringLike", "aws:username", "alice"),
++		condition("IpAddress", "aws:SourceIp", "10.0.0.0/8"),
++	}, "2012-10-17")
++	if err != nil {
++		t.Fatalf("unexpected error: %v", err)
++	}
++
++	raw, err := json.Marshal(got)
++	if err != nil {
++		t.Fatalf("marshaling conditions: %v", err)
++	}
++
++	var decoded map[string]map[string][]string
++	if err := json.Unmarshal(raw, &decoded); err != nil {
++		t.Fatalf("decoding %s: %v", raw, err)
++	}
++
++	want := map[string]map[string][]string{
++		"StringLike": {
++			"s3:prefix":    {"home/"},
++			"aws:username": {"alice"},
++		},
++		"IpAddress": {
++			"aws:SourceIp": {"10.0.0.0/8"},
++		},
++	}
++	if len(decoded) != len(want) {
++		t.Fatalf("expected conditions %v, got %s", want, raw)
++	}
++	for test, keys := range want {
++		for variable, values := range keys {
++			gotValues := decoded[test][variable]
++			if len(gotValues) != len(values) || gotValues[0] != values[0] {
++				t.Errorf("condition %s/%s: expected %v, got %v (full result %s)", test, variable, values, gotValues, raw)
++			}
++		}
++	}
++}
++
+ func TestAccMinioDataSourceIAMPolicyDocument_basic(t *testing.T) {
+ 	// This really ought to be able to be a unit test rather than an
+ 	// acceptance test, but just instantiating the Minio provider requires

@@ -1,0 +1,42 @@
+diff --git a/internal/pgengine/migration_test.go b/internal/pgengine/migration_test.go
+index f71d535..ce379e5 100644
+--- a/internal/pgengine/migration_test.go
++++ b/internal/pgengine/migration_test.go
+@@ -18,6 +18,20 @@ import (
+ //go:embed sql/migrations/00000.sql
+ var initialsql string
+ 
++func TestMigrationsAcquireError(t *testing.T) {
++	initmockdb(t)
++	pge := pgengine.NewDB(mockPool, "pgengine_unit_test")
++	defer mockPool.Close()
++	ctx := context.Background()
++	assert.NotPanics(t, func() {
++		assert.Error(t, pge.MigrateDb(ctx), "Should fail in pgxmock Acquire()")
++	})
++	assert.NotPanics(t, func() {
++		_, err := pge.CheckNeedMigrateDb(ctx)
++		assert.Error(t, err, "Should fail in pgxmock Acquire()")
++	})
++}
++
+ func TestMigrations(t *testing.T) {
+ 	container, cleanup := testutils.SetupPostgresContainer(t)
+ 	defer cleanup()
+diff --git a/internal/pgengine/notification_test.go b/internal/pgengine/notification_test.go
+index f432548..4c87148 100644
+--- a/internal/pgengine/notification_test.go
++++ b/internal/pgengine/notification_test.go
+@@ -59,3 +59,12 @@ func TestHandleNotifications(t *testing.T) {
+ 	assert.NoError(t, err)
+ 	notifyAndCheck(ctx, pge.ConfigDb, pge, t, pge.ClientName)
+ }
++
++func TestHandleNotificationsAcquireError(t *testing.T) {
++	initmockdb(t)
++	pge := pgengine.NewDB(mockPool, "pgengine_unit_test")
++	defer mockPool.Close()
++	assert.NotPanics(t, func() {
++		pge.HandleNotifications(context.Background())
++	}, "Should return when pgxmock Acquire() fails")
++}

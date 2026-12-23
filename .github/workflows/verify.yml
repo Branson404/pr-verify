@@ -1,0 +1,63 @@
+name: verify-fix
+# Runs a candidate fix's new test against the old code (must fail) and the fixed code (must pass).
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "upstream owner/name"
+        required: true
+      name:
+        description: "patch set name (patches/<name>.src.patch and .test.patch)"
+        required: true
+      lang:
+        description: "go or python"
+        required: true
+        default: "go"
+      workdir:
+        description: "subfolder to run in (default .)"
+        required: false
+        default: "."
+      cmd:
+        description: "test command run inside workdir"
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone upstream
+        run: git clone --depth 50 "https://github.com/${{ inputs.repo }}.git" /tmp/up
+      - uses: actions/setup-go@v5
+        if: inputs.lang == 'go'
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-python@v5
+        if: inputs.lang == 'python'
+        with:
+          python-version: "3.12"
+      - name: Old code with the new test (must FAIL)
+        id: old
+        working-directory: /tmp/up
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          git apply "$GITHUB_WORKSPACE/patches/${{ inputs.name }}.test.patch"
+          cd "${{ inputs.workdir }}"
+          if bash -c '${{ inputs.cmd }}'; then echo "OLD_RESULT=pass" >> "$GITHUB_OUTPUT"; else echo "OLD_RESULT=fail" >> "$GITHUB_OUTPUT"; fi
+      - name: Fixed code with the new test (must PASS)
+        id: new
+        working-directory: /tmp/up
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          git apply "$GITHUB_WORKSPACE/patches/${{ inputs.name }}.src.patch"
+          cd "${{ inputs.workdir }}"
+          if bash -c '${{ inputs.cmd }}'; then echo "NEW_RESULT=pass" >> "$GITHUB_OUTPUT"; else echo "NEW_RESULT=fail" >> "$GITHUB_OUTPUT"; fi
+      - name: Verdict
+        run: |
+          echo "old=${{ steps.old.outputs.OLD_RESULT }} new=${{ steps.new.outputs.NEW_RESULT }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${{ steps.old.outputs.OLD_RESULT }}" = fail ] && [ "${{ steps.new.outputs.NEW_RESULT }}" = pass ]

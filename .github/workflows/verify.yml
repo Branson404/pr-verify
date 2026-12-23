@@ -45,19 +45,21 @@ jobs:
         working-directory: /tmp/up
         env:
           GOTOOLCHAIN: auto
+          CMD: ${{ inputs.cmd }}
         run: |
           git apply "$GITHUB_WORKSPACE/patches/${{ inputs.name }}.test.patch"
           cd "${{ inputs.workdir }}"
-          if bash -c '${{ inputs.cmd }}'; then echo "OLD_RESULT=pass" >> "$GITHUB_OUTPUT"; else echo "OLD_RESULT=fail" >> "$GITHUB_OUTPUT"; fi
+          if bash -c "$CMD"; then echo "OLD_RESULT=pass" >> "$GITHUB_OUTPUT"; else echo "OLD_RESULT=fail" >> "$GITHUB_OUTPUT"; fi
       - name: Fixed code with the new test (must PASS)
         id: new
         working-directory: /tmp/up
         env:
           GOTOOLCHAIN: auto
+          CMD: ${{ inputs.cmd }}
         run: |
           git apply "$GITHUB_WORKSPACE/patches/${{ inputs.name }}.src.patch"
           cd "${{ inputs.workdir }}"
-          if bash -c '${{ inputs.cmd }}'; then echo "NEW_RESULT=pass" >> "$GITHUB_OUTPUT"; else echo "NEW_RESULT=fail" >> "$GITHUB_OUTPUT"; fi
+          if bash -c "$CMD"; then echo "NEW_RESULT=pass" >> "$GITHUB_OUTPUT"; else echo "NEW_RESULT=fail" >> "$GITHUB_OUTPUT"; fi
       - name: Verdict
         run: |
           echo "old=${{ steps.old.outputs.OLD_RESULT }} new=${{ steps.new.outputs.NEW_RESULT }}" | tee -a "$GITHUB_STEP_SUMMARY"

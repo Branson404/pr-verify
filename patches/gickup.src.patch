@@ -1,0 +1,14 @@
+diff --git a/gitea/gitea.go b/gitea/gitea.go
+index c84d236..1448b48 100644
+--- a/gitea/gitea.go
++++ b/gitea/gitea.go
+@@ -78,6 +78,9 @@ func Backup(r types.Repo, d types.GenRepo, dry bool) bool {
+ 		targetUser, _, err := giteaclient.GetUserInfo(d.User)
+ 		if err != nil {
+ 			if d.CreateOrg {
++				if dry {
++					return true
++				}
+ 				org, _, err := giteaclient.CreateOrg(gitea.CreateOrgOption{
+ 					Name:       d.User,
+ 					Visibility: orgvisibilty,

@@ -1,0 +1,27 @@
+diff --git a/pkg/repo/index_test.go b/pkg/repo/index_test.go
+index 99e0eff..9fbc991 100644
+--- a/pkg/repo/index_test.go
++++ b/pkg/repo/index_test.go
+@@ -70,6 +70,22 @@ func (suite *IndexTestSuite) TestRegenerate() {
+ 	suite.Nil(err)
+ }
+ 
++func (suite *IndexTestSuite) TestAddEntryReplacesOlderVersion() {
++	index := NewIndex("", "", &ServerInfo{}, false)
++	now := time.Now()
++	for patch := 0; patch < 6; patch++ {
++		index.AddEntry(getChartVersion("a", patch, now))
++	}
++
++	replacement := getChartVersion("a", 0, now)
++	replacement.Digest = "replacement"
++	index.AddEntry(replacement)
++
++	entries := index.Entries["a"]
++	suite.Require().Len(entries, 6, "replacing 1.0.0 must not add a duplicate entry")
++	suite.Equal(replacement.Digest, entries[0].Digest)
++}
++
+ func (suite *IndexTestSuite) TestUpdate() {
+ 	now := time.Now()
+ 	for _, name := range []string{"a", "b", "c"} {

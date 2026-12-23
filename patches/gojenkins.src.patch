@@ -1,0 +1,28 @@
+diff --git a/cli/jenkinsctl/cmd/delete.go b/cli/jenkinsctl/cmd/delete.go
+index 49b7f8c..1d1b350 100644
+--- a/cli/jenkinsctl/cmd/delete.go
++++ b/cli/jenkinsctl/cmd/delete.go
+@@ -32,6 +32,7 @@ var deleteCmd = &cobra.Command{
+ var deleteNode = &cobra.Command{
+ 	Use:   "node",
+ 	Short: "delete a node",
++	Args:  cobra.MinimumNArgs(1),
+ 	Run: func(cmd *cobra.Command, args []string) {
+ 		fmt.Printf("⏳ Deleting the node %s...\n", args[0])
+ 		_, err := jenkinsMod.Instance.DeleteNode(jenkinsMod.Context, args[0])
+diff --git a/cli/jenkinsctl/jenkinsctl.go b/cli/jenkinsctl/jenkinsctl.go
+index 8a33b6b..a9e564b 100644
+--- a/cli/jenkinsctl/jenkinsctl.go
++++ b/cli/jenkinsctl/jenkinsctl.go
+@@ -13,9 +13,10 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+ */
++
+ package main
+ 
+-import "github.com/dougsland/jenkinsctl/cmd"
++import "github.com/dougsland/gojenkins/cli/jenkinsctl/cmd"
+ 
+ func main() {
+ 	cmd.Execute()

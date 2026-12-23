@@ -1,0 +1,18 @@
+diff --git a/gitea/gitea_test.go b/gitea/gitea_test.go
+index 9be495d..4ce3b5a 100644
+--- a/gitea/gitea_test.go
++++ b/gitea/gitea_test.go
+@@ -186,6 +186,13 @@ func TestBackupAndGetOrCreateCreateOrgWithoutPanic(t *testing.T) {
+ 	dest := types.GenRepo{URL: server.URL, Token: "tok", User: "new-org", CreateOrg: true}
+ 	repo := types.Repo{Name: "demo", URL: "https://example.com/alice/demo.git", Owner: "alice"}
+ 
++	if ok := Backup(repo, dest, true); !ok {
++		t.Fatal("dry-run Backup() returned false, want true")
++	}
++	if orgCreated {
++		t.Fatal("dry-run Backup sent an organization creation request")
++	}
++
+ 	if ok := Backup(repo, dest, false); !ok {
+ 		t.Fatal("Backup() returned false, want true")
+ 	}

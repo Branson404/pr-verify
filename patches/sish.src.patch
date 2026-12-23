@@ -1,0 +1,13 @@
+diff --git a/utils/listen.go b/utils/listen.go
+index 40c9cf0..16aa966 100644
+--- a/utils/listen.go
++++ b/utils/listen.go
+@@ -46,7 +46,7 @@ func ParseAddress(addresses string) (string, string, error) {
+ 	addressSplit := strings.Split(addressList[0], NetworkSeparator)
+ 
+ 	address := addressSplit[0]
+-	if len(addressList) == 2 {
++	if len(addressSplit) == 2 {
+ 		address = addressSplit[1]
+ 	}
+ 	return net.SplitHostPort(address)

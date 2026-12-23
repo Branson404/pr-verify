@@ -1,0 +1,11 @@
+diff --git a/pkg/common/format.go b/pkg/common/format.go
+index 3a68a2d..1a80ef3 100644
+--- a/pkg/common/format.go
++++ b/pkg/common/format.go
+@@ -28,5 +28,5 @@ func ByteCountIEC(b int64) string {
+ 		div *= unit
+ 		exp++
+ 	}
+-	return fmt.Sprintf("%.1f%ciB", float64(b)/float64(div), "KMGTP"[exp])
++	return fmt.Sprintf("%.1f%ciB", float64(b)/float64(div), "KMGTPE"[exp])
+ }

@@ -1,0 +1,19 @@
+diff --git a/version/semver.go b/version/semver.go
+index 2582394..e7b1972 100644
+--- a/version/semver.go
++++ b/version/semver.go
+@@ -94,9 +94,11 @@ func cmpIdent(a, b string) int {
+ 	an, bn := isNumeric(a), isNumeric(b)
+ 	switch {
+ 	case an && bn:
+-		ai, _ := strconv.ParseUint(a, 10, 64)
+-		bi, _ := strconv.ParseUint(b, 10, 64)
+-		return cmpUint(ai, bi)
++		a = strings.TrimLeft(a, "0")
++		b = strings.TrimLeft(b, "0")
++		if c := cmpUint(uint64(len(a)), uint64(len(b))); c != 0 {
++			return c
++		}
+ 	case an:
+ 		return -1
+ 	case bn:

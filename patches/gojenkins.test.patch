@@ -1,0 +1,15 @@
+diff --git a/cli/jenkinsctl/cmd/delete_test.go b/cli/jenkinsctl/cmd/delete_test.go
+new file mode 100644
+index 0000000..9a11d76
+--- /dev/null
++++ b/cli/jenkinsctl/cmd/delete_test.go
+@@ -0,0 +1,9 @@
++package cmd
++
++import "testing"
++
++func TestDeleteNodeRequiresName(t *testing.T) {
++	if err := deleteNode.ValidateArgs(nil); err == nil {
++		t.Fatal("delete node accepted a missing node name")
++	}
++}

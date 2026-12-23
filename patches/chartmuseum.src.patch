@@ -1,0 +1,13 @@
+diff --git a/pkg/repo/index.go b/pkg/repo/index.go
+index db8eb2f..b88bf01 100644
+--- a/pkg/repo/index.go
++++ b/pkg/repo/index.go
+@@ -160,7 +160,7 @@ func (index *Index) AddEntry(chartVersion *helm_repo.ChartVersion) {
+ 	//
+ 	entries := index.Entries[chartVersion.Name]
+ 	l := len(entries)
+-	for i := 1; i <= 5 && l-i >= 0; i++ {
++	for i := 1; l-i >= 0; i++ {
+ 		cv := entries[l-i]
+ 		if cv.Version == chartVersion.Version {
+ 			index.setChartURL(chartVersion)

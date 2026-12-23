@@ -1,0 +1,13 @@
+diff --git a/internal/core/aliases/importer.go b/internal/core/aliases/importer.go
+index edab58b..ed75fb9 100644
+--- a/internal/core/aliases/importer.go
++++ b/internal/core/aliases/importer.go
+@@ -120,7 +120,7 @@ func (i *Importer) ImportIfChanged(path string) (report Report, imported bool, e
+ 		return report, false, err
+ 	}
+ 
+-	if err := i.store.SetState(stateKey(path), currentHash); err != nil {
++	if err := i.store.SetState(stateKey(path), report.Hash); err != nil {
+ 		return report, false, fmt.Errorf("record import state: %w", err)
+ 	}
+ 

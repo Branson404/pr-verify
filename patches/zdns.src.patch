@@ -1,0 +1,40 @@
+diff --git a/src/cli/worker_manager.go b/src/cli/worker_manager.go
+index b2f0525..a961002 100644
+--- a/src/cli/worker_manager.go
++++ b/src/cli/worker_manager.go
+@@ -940,10 +940,11 @@ func convertNameServerStringToNameServer(inaddr string, mode zdns.IPVersionMode,
+ 	port = 0
+ 	if len(domainAndPort) == 2 {
+ 		// domain name with port (one.one.one.one:53)
+-		port, err = strconv.Atoi(domainAndPort[1])
++		parsedPort, err := strconv.ParseUint(domainAndPort[1], 10, 16)
+ 		if err != nil {
+ 			return nil, fmt.Errorf("invalid port: %s", inaddr)
+ 		}
++		port = int(parsedPort)
+ 	}
+ 	ips, err := net.LookupIP(domainAndPort[0])
+ 	if err != nil {
+diff --git a/src/internal/util/util.go b/src/internal/util/util.go
+index d25e2be..21cd39d 100644
+--- a/src/internal/util/util.go
++++ b/src/internal/util/util.go
+@@ -40,15 +40,15 @@ func SplitHostPort(inaddr string) (net.IP, int, error) {
+ 
+ 	ip := net.ParseIP(host)
+ 	if ip == nil {
+-		return nil, 0, errors.Wrap(err, "invalid IP address")
++		return nil, 0, errors.Errorf("invalid IP address: %s", host)
+ 	}
+ 
+-	portInt, err := strconv.Atoi(port)
++	portInt, err := strconv.ParseUint(port, 10, 16)
+ 	if err != nil {
+ 		return nil, 0, errors.Wrap(err, InvalidPortErrorMsg)
+ 	}
+ 
+-	return ip, portInt, nil
++	return ip, int(portInt), nil
+ }
+ 
+ // IsStringValidDomainName checks if the given string is a valid domain name using regex

@@ -1,0 +1,14 @@
+diff --git a/object/asset_import.go b/object/asset_import.go
+index a2307e8..574a7d1 100644
+--- a/object/asset_import.go
++++ b/object/asset_import.go
+@@ -463,6 +463,9 @@ func getAssetChanges(old *Asset, asset *Asset) []string {
+ 	if old.Password != asset.Password {
+ 		res = append(res, "password")
+ 	}
++	if old.ElevationPassword != asset.ElevationPassword {
++		res = append(res, "elevationPassword")
++	}
+ 	if old.PrivateKey != asset.PrivateKey {
+ 		res = append(res, "privateKey")
+ 	}

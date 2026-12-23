@@ -1,4 +1,5 @@
 name: verify-fix
+run-name: verify ${{ inputs.name }}
 # Runs a candidate fix's new test against the old code (must fail) and the fixed code (must pass).
 on:
   workflow_dispatch:

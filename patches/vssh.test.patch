@@ -1,0 +1,20 @@
+diff --git a/client_test.go b/client_test.go
+index b5f4552..6aa7496 100644
+--- a/client_test.go
++++ b/client_test.go
+@@ -722,3 +722,15 @@ func TestStreamSignal(t *testing.T) {
+ 		t.Error("expect to get SIGALRM but got", testSrvSig)
+ 	}
+ }
++
++func TestClientCloseWithoutClient(t *testing.T) {
++	// In on-demand mode concurrent queries can close the same client more
++	// than once; the second close must not panic on the nil ssh client.
++	c := &clientAttr{}
++	c.close()
++	c.close()
++
++	if c.client != nil {
++		t.Fatal("expect client to be nil")
++	}
++}

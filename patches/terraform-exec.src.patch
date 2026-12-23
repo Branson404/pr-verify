@@ -1,0 +1,31 @@
+diff --git a/tfexec/cmd.go b/tfexec/cmd.go
+index 149da2e..c807be4 100644
+--- a/tfexec/cmd.go
++++ b/tfexec/cmd.go
+@@ -260,7 +260,7 @@ func newLogMsgEmitter(stdoutReader io.ReadCloser) *logMsgEmitter {
+ 
+ type logMsgEmitter struct {
+ 	scanner      *bufio.Scanner
+-	stdoutReader io.Closer
++	stdoutReader io.ReadCloser
+ 	done         chan error
+ }
+ 
+@@ -286,8 +286,16 @@ func (e *logMsgEmitter) NextMessage() NextMessage {
+ 		}
+ 	}
+ 
++	scanErr := e.scanner.Err()
++	if scanErr != nil {
++		// The scanner stopped early (e.g. a line exceeding the buffer size).
++		// Keep draining the pipe, otherwise the command blocks forever on
++		// writing to it and never completes.
++		_, _ = io.Copy(io.Discard, e.stdoutReader)
++	}
++
+ 	err := <-e.done
+-	err = errors.Join(err, e.scanner.Err(), e.stdoutReader.Close())
++	err = errors.Join(err, scanErr, e.stdoutReader.Close())
+ 	return NextMessage{
+ 		Msg: nil,
+ 		Err: err,

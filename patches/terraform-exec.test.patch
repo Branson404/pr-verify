@@ -1,0 +1,66 @@
+diff --git a/tfexec/cmd_test.go b/tfexec/cmd_test.go
+index 3086405..748bfc9 100644
+--- a/tfexec/cmd_test.go
++++ b/tfexec/cmd_test.go
+@@ -4,10 +4,17 @@
+ package tfexec
+ 
+ import (
++	"bufio"
++	"context"
++	"errors"
+ 	"fmt"
++	"io"
++	"log"
+ 	"os/exec"
++	"runtime"
+ 	"strings"
+ 	"testing"
++	"time"
+ 
+ 	"github.com/hashicorp/terraform-exec/internal/version"
+ )
+@@ -102,3 +109,43 @@ func assertCmd(t *testing.T, expectedArgs []string, expectedEnv map[string]strin
+ 		}
+ 	}
+ }
++
++func TestRunTerraformCmdJSONLog_lineLargerThanScannerBuffer(t *testing.T) {
++	if runtime.GOOS == "windows" {
++		t.Skip("requires a POSIX shell")
++	}
++
++	tf := &Terraform{
++		logger:   log.New(io.Discard, "", 0),
++		execPath: "sh",
++	}
++
++	// A single line larger than bufio.MaxScanTokenSize (64KiB) makes the
++	// scanner fail. The command must not be left blocked on a full pipe.
++	script := `head -c 200000 /dev/zero | tr '\0' 'a'; echo; head -c 200000 /dev/zero | tr '\0' 'b'; echo`
++
++	ctx := context.Background()
++	cmd := tf.buildTerraformCmd(ctx, nil, "-c", script)
++
++	finished := make(chan []NextMessage, 1)
++	go func() {
++		var msgs []NextMessage
++		for msg := range tf.runTerraformCmdJSONLog(ctx, cmd) {
++			msgs = append(msgs, msg)
++		}
++		finished <- msgs
++	}()
++
++	select {
++	case msgs := <-finished:
++		last := msgs[len(msgs)-1]
++		if last.Msg != nil {
++			t.Fatalf("expected final message to have nil Msg, got %v", last.Msg)
++		}
++		if !errors.Is(last.Err, bufio.ErrTooLong) {
++			t.Fatalf("expected error %q, got %v", bufio.ErrTooLong, last.Err)
++		}
++	case <-time.After(10 * time.Second):
++		t.Fatal("timed out: command is blocked after the log line scanner failed")
++	}
++}

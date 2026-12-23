@@ -1,0 +1,31 @@
+diff --git a/internal/app/hooks_test.go b/internal/app/hooks_test.go
+new file mode 100644
+index 0000000..da25d9a
+--- /dev/null
++++ b/internal/app/hooks_test.go
+@@ -0,0 +1,25 @@
++package app
++
++import "testing"
++
++// A hook that is an executable tool must not stop validation of the other hooks.
++func TestValidateHooksChecksAllHooks(t *testing.T) {
++	// Map iteration order is random, so repeat to make the failure deterministic.
++	for i := 0; i < 200; i++ {
++		hooks := map[string]any{
++			"preInstall":  "sh",
++			"postInstall": "does-not-exist/hook.yaml",
++		}
++		if err := validateHooks(hooks); err == nil {
++			t.Fatalf("iteration %d: expected an error for the missing postInstall manifest, got nil", i)
++		}
++
++		hooks = map[string]any{
++			"preInstall": "sh",
++			"bogusHook":  "x",
++		}
++		if err := validateHooks(hooks); err == nil {
++			t.Fatalf("iteration %d: expected an error for the invalid hook type, got nil", i)
++		}
++	}
++}

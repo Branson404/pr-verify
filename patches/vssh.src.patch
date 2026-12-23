@@ -1,0 +1,13 @@
+diff --git a/client.go b/client.go
+index 7d466a2..a4236b2 100644
+--- a/client.go
++++ b/client.go
+@@ -382,7 +382,7 @@ func (c *clientAttr) connect() {
+ func (c *clientAttr) close() {
+ 	c.Lock()
+ 	defer c.Unlock()
+-	if c.curSessions == 0 {
++	if c.curSessions == 0 && c.client != nil {
+ 		c.client.Close()
+ 		c.client = nil
+ 	}

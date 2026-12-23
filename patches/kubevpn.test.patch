@@ -1,0 +1,16 @@
+diff --git a/pkg/cluster/discovery/cidr_pure_test.go b/pkg/cluster/discovery/cidr_pure_test.go
+index 7fb9eed9..64e1a9df 100644
+--- a/pkg/cluster/discovery/cidr_pure_test.go
++++ b/pkg/cluster/discovery/cidr_pure_test.go
+@@ -233,6 +233,11 @@ func TestGetAPIServerIP(t *testing.T) {
+ 			input:   "https://[fd00::1]:6443",
+ 			wantIPs: []string{"fd00::1"},
+ 		},
++		{
++			name:    "IPv6 literal without port bracket notation",
++			input:   "https://[fd00::1]",
++			wantIPs: []string{"fd00::1"},
++		},
+ 		{
+ 			name:    "loopback IPv4",
+ 			input:   "https://127.0.0.1:443",

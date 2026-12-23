@@ -1,0 +1,14 @@
+diff --git a/internal/web/ai_api.go b/internal/web/ai_api.go
+index a9d071c..6fffadd 100644
+--- a/internal/web/ai_api.go
++++ b/internal/web/ai_api.go
+@@ -587,6 +587,9 @@ func parseAISources(values, allowed, defaults []string) ([]string, error) {
+ 	for _, value := range values {
+ 		for _, source := range strings.Split(value, ",") {
+ 			source = strings.ToLower(strings.TrimSpace(source))
++			if source == "" {
++				continue
++			}
+ 			if source == "all" {
+ 				for _, item := range allowed {
+ 					add(item)

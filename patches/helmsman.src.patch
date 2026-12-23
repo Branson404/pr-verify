@@ -1,0 +1,13 @@
+diff --git a/internal/app/hooks.go b/internal/app/hooks.go
+index ecaf511..05c52c6 100644
+--- a/internal/app/hooks.go
++++ b/internal/app/hooks.go
+@@ -41,7 +41,7 @@ func validateHooks(hooks map[string]any) error {
+ 		case preInstall, postInstall, preUpgrade, postUpgrade, preDelete, postDelete:
+ 			hook := value.(string)
+ 			if !isOfType(hook, validManifestFiles) && ToolExists(strings.Fields(hook)[0]) {
+-				return nil
++				continue
+ 			}
+ 			if err := isValidFile(hook, validManifestFiles); err != nil {
+ 				return fmt.Errorf("invalid hook manifest: %w", err)

@@ -1,0 +1,22 @@
+diff --git a/pkg/path_matcher/base_path_test.go b/pkg/path_matcher/base_path_test.go
+index f71dc90..561eda4 100644
+--- a/pkg/path_matcher/base_path_test.go
++++ b/pkg/path_matcher/base_path_test.go
+@@ -83,4 +83,17 @@ var _ = Describe("base path matcher", func() {
+ 		Expect(matcher.ShouldGoThrough("any")).Should(BeFalse())
+ 		Expect(matcher.IsDirOrSubmodulePathMatched("any")).Should(BeFalse())
+ 	})
++
++	DescribeTable("path outside the base path with a wildcard matcher", func(matcher PathMatcher, testPath string) {
++		matcher = newBasePathMatcher("dir", matcher)
++
++		Expect(matcher.IsPathMatched(testPath)).Should(BeFalse())
++		Expect(matcher.ShouldGoThrough(testPath)).Should(BeFalse())
++		Expect(matcher.IsDirOrSubmodulePathMatched(testPath)).Should(BeFalse())
++	},
++		Entry("include glob, sibling directory", newIncludePathMatcher([]string{"**/file"}), "other"),
++		Entry("include glob, sibling directory with a common prefix", newIncludePathMatcher([]string{"**/file"}), "dir2"),
++		Entry("exclude glob, sibling directory", newExcludePathMatcher([]string{"**/*.log"}), "other"),
++		Entry("exclude glob, nested path in a sibling directory", newExcludePathMatcher([]string{"**/*.log"}), "other/sub"),
++	)
+ })

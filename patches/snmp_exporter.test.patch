@@ -1,0 +1,32 @@
+diff --git a/collector/collector_test.go b/collector/collector_test.go
+index 463c164..8f8c898 100644
+--- a/collector/collector_test.go
++++ b/collector/collector_test.go
+@@ -1247,6 +1247,27 @@ func TestIndexesToLabels(t *testing.T) {
+ 			oidToPdu: map[string]gosnmp.SnmpPDU{},
+ 			result:   map[string]string{"l": "0x03C0A8010205"},
+ 		},
++		{
++			// LldpPortId index: subtype, length, then the port id itself.
++			oid: []int{3, 6, 1, 2, 3, 4, 5, 6, 7},
++			metric: config.Metric{Indexes: []*config.Index{
++				{Labelname: "p", Type: "LldpPortId"},
++				{Labelname: "n", Type: "gauge"},
++			}},
++			oidToPdu: map[string]gosnmp.SnmpPDU{},
++			result:   map[string]string{"p": "01:02:03:04:05:06", "n": "7"},
++		},
++		{
++			// The length is part of the LldpPortId index, a text port id must not
++			// read it a second time from its first character.
++			oid: []int{5, 4, 'e', 't', 'h', '0', 7},
++			metric: config.Metric{Indexes: []*config.Index{
++				{Labelname: "p", Type: "LldpPortId"},
++				{Labelname: "n", Type: "gauge"},
++			}},
++			oidToPdu: map[string]gosnmp.SnmpPDU{},
++			result:   map[string]string{"p": "eth0", "n": "7"},
++		},
+ 		{
+ 			oid: []int{1, 1, 1, 1},
+ 			metric: config.Metric{

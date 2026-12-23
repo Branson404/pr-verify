@@ -1,0 +1,21 @@
+diff --git a/pkg/common/map_test.go b/pkg/common/map_test.go
+index b181677..c8c06a4 100644
+--- a/pkg/common/map_test.go
++++ b/pkg/common/map_test.go
+@@ -75,6 +75,16 @@ func (ts *MapTestSuite) TestCopyStringMapOrNilReturnsNilWhenEmpty() {
+ 	ts.Nil(CopyStringMapOrNil(map[string]string{}))
+ }
+ 
++func (ts *MapTestSuite) TestStringToStringMapKeepsSeparatorInValue() {
++	result := StringToStringMap("Authorization=Basic dXNlcjpwYXNz==,key=a=b,plain=value", "=")
++
++	ts.Require().Equal(map[string]string{
++		"Authorization": "Basic dXNlcjpwYXNz==",
++		"key":           "a=b",
++		"plain":         "value",
++	}, result)
++}
++
+ func TestMapTestSuite(t *testing.T) {
+ 	suite.Run(t, new(MapTestSuite))
+ }

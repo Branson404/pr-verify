@@ -1,0 +1,13 @@
+diff --git a/pkg/path_matcher/base_path.go b/pkg/path_matcher/base_path.go
+index 5c9c91d..3b3ef89 100644
+--- a/pkg/path_matcher/base_path.go
++++ b/pkg/path_matcher/base_path.go
+@@ -42,7 +42,7 @@ func (m basePathMatcher) ShouldGoThrough(path string) bool {
+ 		return true
+ 	}
+ 
+-	if m.matcher == nil {
++	if m.matcher == nil || !(util.IsSubpathOfBasePath(m.basePath, path) || m.basePath == path) {
+ 		return false
+ 	}
+ 

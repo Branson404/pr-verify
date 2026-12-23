@@ -1,0 +1,19 @@
+diff --git a/collector/collector.go b/collector/collector.go
+index 34e11bf..b8ad3b4 100644
+--- a/collector/collector.go
++++ b/collector/collector.go
+@@ -931,7 +931,13 @@ func indexOidsAsString(indexOids []int, typ string, fixedSize int, implied bool,
+ 		var str string
+ 		var used, remaining []int
+ 		if t, ok := typeMapping[subOid[0]]; ok {
+-			str, used, remaining = indexOidsAsString(valueOids, t, 0, false, enumValues)
++			// The length (second oid) was already consumed above, so pass it
++			// on for variable length types such as DisplayString.
++			size := 0
++			if typ != "InetAddressMissingSize" {
++				size = subOid[1]
++			}
++			str, used, remaining = indexOidsAsString(valueOids, t, size, false, enumValues)
+ 			return str, append(subOid, used...), remaining
+ 		}
+ 		if typ == "InetAddressMissingSize" {

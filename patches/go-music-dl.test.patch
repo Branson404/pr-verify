@@ -1,0 +1,27 @@
+diff --git a/internal/web/ai_api_test.go b/internal/web/ai_api_test.go
+index e6f2555..613e9b5 100644
+--- a/internal/web/ai_api_test.go
++++ b/internal/web/ai_api_test.go
+@@ -205,6 +205,22 @@ func TestParseAIPlayerSourcesSupportsCommaAndAll(t *testing.T) {
+ 	}
+ }
+ 
++func TestParseAISourcesIgnoresEmptyEntries(t *testing.T) {
++	allowed := []string{"qq", "netease"}
++	got, err := parseAISources([]string{"qq, ", "", "netease,,"}, allowed, nil)
++	if err != nil {
++		t.Fatalf("empty entries must be ignored, got error: %v", err)
++	}
++	if want := []string{"qq", "netease"}; !reflect.DeepEqual(got, want) {
++		t.Fatalf("sources = %v, want %v", got, want)
++	}
++
++	_, err = parseAISources([]string{""}, allowed, nil)
++	if err == nil || !strings.Contains(err.Error(), "at least one source") {
++		t.Fatalf("only-empty input error = %v, want \"at least one source is required\"", err)
++	}
++}
++
+ func TestExecuteAISongSearchCompactsResultsAndKeepsSourceErrors(t *testing.T) {
+ 	providers := aiSearchProviders{
+ 		SearchSongs: func(source string) func(string) ([]model.Song, error) {

@@ -1,0 +1,69 @@
+diff --git a/config/cdn_test.go b/config/cdn_test.go
+index 1dd2fa3..63ff68d 100644
+--- a/config/cdn_test.go
++++ b/config/cdn_test.go
+@@ -419,6 +419,16 @@ func TestCDNGetRootDomain(t *testing.T) {
+ 			domain:   "my-cdn.example-test.com",
+ 			expected: "example-test.com",
+ 		},
++		{
++			name:     "多级公共后缀 com.cn",
++			domain:   "cdn.example.com.cn",
++			expected: "example.com.cn",
++		},
++		{
++			name:     "多级公共后缀 co.uk 的根域名",
++			domain:   "example.co.uk",
++			expected: "example.co.uk",
++		},
+ 	}
+ 
+ 	for _, tt := range tests {
+diff --git a/ddns/helper_test.go b/ddns/helper_test.go
+index 526c7c6..03ace1e 100644
+--- a/ddns/helper_test.go
++++ b/ddns/helper_test.go
+@@ -43,6 +43,21 @@ func TestGetRootDomain(t *testing.T) {
+ 			domain:   "my-sub.example-site.io",
+ 			expected: "example-site.io",
+ 		},
++		{
++			name:     "多级公共后缀 com.cn",
++			domain:   "www.example.com.cn",
++			expected: "example.com.cn",
++		},
++		{
++			name:     "多级公共后缀 co.uk 的根域名",
++			domain:   "example.co.uk",
++			expected: "example.co.uk",
++		},
++		{
++			name:     "多级公共后缀的通配符域名",
++			domain:   "*.example.com.cn",
++			expected: "example.com.cn",
++		},
+ 	}
+ 
+ 	for _, tt := range tests {
+@@ -87,6 +102,21 @@ func TestGetHostRecord(t *testing.T) {
+ 			domain:   "a.b.c.example.com",
+ 			expected: "a.b.c",
+ 		},
++		{
++			name:     "多级公共后缀 com.cn 的子域名",
++			domain:   "www.example.com.cn",
++			expected: "www",
++		},
++		{
++			name:     "多级公共后缀 co.uk 的根域名返回 @",
++			domain:   "example.co.uk",
++			expected: "@",
++		},
++		{
++			name:     "多级公共后缀的通配符域名",
++			domain:   "*.example.com.cn",
++			expected: "*",
++		},
+ 	}
+ 
+ 	for _, tt := range tests {

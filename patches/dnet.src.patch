@@ -1,0 +1,72 @@
+diff --git a/config/cdn.go b/config/cdn.go
+index d7715cc..c7c0fd6 100644
+--- a/config/cdn.go
++++ b/config/cdn.go
+@@ -2,6 +2,8 @@ package config
+ 
+ import (
+ 	"strings"
++
++	"golang.org/x/net/publicsuffix"
+ )
+ 
+ type DCDNConfig struct {
+@@ -27,11 +29,17 @@ type CDN struct {
+ // 例如：test.example.com -> example.com
+ //
+ //	example.com -> example.com
++//	test.example.com.cn -> example.com.cn
+ func (c *CDN) GetRootDomain() string {
+ 	if c.Domain == "" {
+ 		return ""
+ 	}
+ 
++	// 按公共后缀列表处理 com.cn、co.uk 等多级后缀
++	if root, err := publicsuffix.EffectiveTLDPlusOne(c.Domain); err == nil {
++		return root
++	}
++
+ 	parts := strings.Split(c.Domain, ".")
+ 	if len(parts) <= 2 {
+ 		// 已经是根域名或无效域名
+diff --git a/ddns/ddns.go b/ddns/ddns.go
+index 5a599a6..3af132c 100644
+--- a/ddns/ddns.go
++++ b/ddns/ddns.go
+@@ -8,6 +8,7 @@ import (
+ 
+ 	"github.com/cxbdasheng/dnet/config"
+ 	"github.com/cxbdasheng/dnet/helper"
++	"golang.org/x/net/publicsuffix"
+ )
+ 
+ const CacheTimesENV = "DDNS_CACHE_TIMES"
+@@ -183,9 +184,11 @@ func (b *BaseDNSProvider) Init(group *config.DNSGroup, caches []*Cache) {
+ 
+ // getRootDomain 从完整域名提取根域名
+ // 例如: www.sub.example.com -> example.com
++// 例如: www.example.com.cn -> example.com.cn（按公共后缀列表处理 com.cn、co.uk 等多级后缀）
+ func getRootDomain(domain string) string {
+-	if strings.HasPrefix(domain, "*.") {
+-		domain = domain[2:]
++	domain = strings.TrimPrefix(domain, "*.")
++	if root, err := publicsuffix.EffectiveTLDPlusOne(domain); err == nil {
++		return root
+ 	}
+ 	parts := strings.Split(domain, ".")
+ 	if len(parts) <= 2 {
+@@ -199,11 +202,10 @@ func getRootDomain(domain string) string {
+ // 例如: example.com -> @
+ // 例如: *.example.com -> *
+ func getHostRecord(domain string) string {
+-	parts := strings.Split(domain, ".")
+-	if len(parts) <= 2 {
+-		return "@"
++	if host, ok := strings.CutSuffix(domain, "."+getRootDomain(domain)); ok && host != "" {
++		return host
+ 	}
+-	return strings.Join(parts[:len(parts)-2], ".")
++	return "@"
+ }
+ 
+ // filterValidRecords 过滤 Value 不为空的有效记录

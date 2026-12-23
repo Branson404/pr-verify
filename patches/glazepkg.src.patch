@@ -1,0 +1,56 @@
+diff --git a/internal/cli/downgrade.go b/internal/cli/downgrade.go
+index 3f887da..ef5eb2d 100644
+--- a/internal/cli/downgrade.go
++++ b/internal/cli/downgrade.go
+@@ -113,7 +113,7 @@ func runDowngrade(args []string, mgrs []manager.Manager, version string, stdout,
+ 			st.dim("· "+string(mgr.Name())+" "+exitReason(err)+" after "+humanDuration(took)+" — its output is above"))
+ 		return ExitErr
+ 	}
+-	invalidateAfterWrite(mgr, []model.Package{{Name: name, Source: mgr.Name()}}, nil)
++	invalidateAfterVersionChange([]model.Package{{Name: name, Source: mgr.Name()}})
+ 	_ = snapshot.AppendHistory(snapshot.HistoryItem{
+ 		Group: nextGroup(), Time: time.Now(), Op: snapshot.OpDowngrade,
+ 		Source: mgr.Name(), Name: name, Version: ver, PrevVersion: curVer,
+diff --git a/internal/cli/exec.go b/internal/cli/exec.go
+index e995fd1..6c648a9 100644
+--- a/internal/cli/exec.go
++++ b/internal/cli/exec.go
+@@ -138,3 +138,16 @@ func invalidateAfterWrite(mgr manager.Manager, added, removed []model.Package) {
+ 	}
+ 	cache.Invalidate(keys)
+ }
++
++// invalidateAfterVersionChange is invalidateAfterWrite for an upgrade or a
++// downgrade: the packages stay installed but at a version gpk can't know, so
++// the scan cache is dropped rather than left serving the old one, and their
++// update-cache entries are invalidated.
++func invalidateAfterVersionChange(pkgs []model.Package) {
++	manager.DeleteScanCache()
++	keys := make([]string, 0, len(pkgs))
++	for _, p := range pkgs {
++		keys = append(keys, p.Key())
++	}
++	manager.NewUpdateCache().Invalidate(keys)
++}
+diff --git a/internal/cli/upgrade.go b/internal/cli/upgrade.go
+index 38b7927..4fcf2fe 100644
+--- a/internal/cli/upgrade.go
++++ b/internal/cli/upgrade.go
+@@ -143,7 +143,7 @@ func runUpgrade(args []string, mgrs []manager.Manager, version string, stdout, s
+ 				plan: eventPlanStep{Manager: string(p.mgr.Name()), Name: p.pkg.Name},
+ 				cmd:  upgradeCmdFor(p.mgr, p.pkg.Name, *yesFlag),
+ 				after: func() {
+-					invalidateAfterWrite(p.mgr, []model.Package{p.pkg}, nil)
++					invalidateAfterVersionChange([]model.Package{p.pkg})
+ 					_ = snapshot.AppendHistory(snapshot.HistoryItem{
+ 						Group: grp, Time: time.Now(), Op: snapshot.OpUpgrade,
+ 						Source: p.mgr.Name(), Name: p.pkg.Name,
+@@ -192,7 +192,7 @@ func runUpgrade(args []string, mgrs []manager.Manager, version string, stdout, s
+ 				st.dim("· "+string(p.mgr.Name())+" "+exitReason(err)+" after "+humanDuration(took)+" — its output is above"))
+ 			return ExitErr
+ 		}
+-		invalidateAfterWrite(p.mgr, []model.Package{p.pkg}, nil)
++		invalidateAfterVersionChange([]model.Package{p.pkg})
+ 		_ = snapshot.AppendHistory(snapshot.HistoryItem{
+ 			Group: grp, Time: time.Now(), Op: snapshot.OpUpgrade,
+ 			Source: p.mgr.Name(), Name: p.pkg.Name,

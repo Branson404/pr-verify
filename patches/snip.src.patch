@@ -1,0 +1,131 @@
+diff --git a/internal/display/gain.go b/internal/display/gain.go
+index acf0715..d6c58c7 100644
+--- a/internal/display/gain.go
++++ b/internal/display/gain.go
+@@ -243,8 +243,8 @@ func showByCommand(tracker *tracking.Tracker, limit int, noTruncate bool) error
+ 	maxCmd := cmdColWidth(TerminalWidth(), 36)
+ 	for _, s := range stats {
+ 		cmd := s.Command
+-		if !noTruncate && len(cmd) > maxCmd {
+-			cmd = cmd[:maxCmd-3] + "..."
++		if !noTruncate {
++			cmd = utils.Truncate(cmd, maxCmd)
+ 		}
+ 		bar := ColorBar(s.SavedTokens, maxSaved, 12)
+ 		rows = append(rows, []string{
+@@ -302,8 +302,8 @@ func showUnfilteredCommands(tracker *tracking.Tracker, limit int, noTruncate boo
+ 	maxCmd := cmdColWidth(TerminalWidth(), 41)
+ 	for _, s := range stats {
+ 		cmd := s.Command
+-		if !noTruncate && len(cmd) > maxCmd {
+-			cmd = cmd[:maxCmd-3] + "..."
++		if !noTruncate {
++			cmd = utils.Truncate(cmd, maxCmd)
+ 		}
+ 		rows = append(rows, []string{
+ 			cmd,
+@@ -486,8 +486,8 @@ func showHistory(tracker *tracking.Tracker, n int, noTruncate bool) error {
+ 	maxCmd := cmdColWidth(TerminalWidth(), 32)
+ 	for _, r := range records {
+ 		cmd := r.OriginalCmd
+-		if !noTruncate && len(cmd) > maxCmd {
+-			cmd = cmd[:maxCmd-3] + "..."
++		if !noTruncate {
++			cmd = utils.Truncate(cmd, maxCmd)
+ 		}
+ 		rows = append(rows, []string{
+ 			cmd,
+diff --git a/internal/hookaudit/hookaudit.go b/internal/hookaudit/hookaudit.go
+index f2c82d9..2facc77 100644
+--- a/internal/hookaudit/hookaudit.go
++++ b/internal/hookaudit/hookaudit.go
+@@ -10,6 +10,8 @@ import (
+ 	"strconv"
+ 	"strings"
+ 	"time"
++
++	"github.com/edouard-claude/snip/internal/utils"
+ )
+ 
+ // MaxLines is the maximum number of lines kept in the audit log.
+@@ -257,13 +259,7 @@ func readLines(f *os.File) ([]string, error) {
+ }
+ 
+ func truncate(s string, max int) string {
+-	if len(s) <= max {
+-		return s
+-	}
+-	if max <= 3 {
+-		return s[:max]
+-	}
+-	return s[:max-3] + "..."
++	return utils.Truncate(s, max)
+ }
+ 
+ func boolYesNo(b bool) string {
+diff --git a/internal/learn/learn.go b/internal/learn/learn.go
+index 4a6f9e7..90cc247 100644
+--- a/internal/learn/learn.go
++++ b/internal/learn/learn.go
+@@ -9,6 +9,7 @@ import (
+ 	"sort"
+ 	"strings"
+ 	"time"
++	"unicode/utf8"
+ 
+ 	"github.com/edouard-claude/snip/internal/config"
+ 	"github.com/edouard-claude/snip/internal/hook"
+@@ -573,12 +574,14 @@ func detectPatterns(entries []commandEntry) []ErrorPattern {
+ 	return patterns
+ }
+ 
+-// truncateOutput truncates a string to maxLen characters, appending "..." if truncated.
++// truncateOutput keeps the first maxLen characters of s and appends "..." if it
++// is longer. It cuts on a rune boundary: a byte offset can land inside a
++// multi-byte rune and leave invalid UTF-8 in the output.
+ func truncateOutput(s string, maxLen int) string {
+-	if len(s) <= maxLen {
++	if utf8.RuneCountInString(s) <= maxLen {
+ 		return s
+ 	}
+-	return s[:maxLen] + "..."
++	return string([]rune(s)[:maxLen]) + "..."
+ }
+ 
+ // aggregatePatterns groups error patterns by base command and merges similar ones.
+@@ -669,10 +672,7 @@ func summarizeError(output string) string {
+ 		}
+ 		for _, indicator := range errorIndicators {
+ 			if strings.Contains(line, indicator) {
+-				if len(line) > 80 {
+-					return line[:80] + "..."
+-				}
+-				return line
++				return truncateOutput(line, 80)
+ 			}
+ 		}
+ 	}
+@@ -681,10 +681,7 @@ func summarizeError(output string) string {
+ 	for _, line := range lines {
+ 		line = strings.TrimSpace(line)
+ 		if line != "" {
+-			if len(line) > 80 {
+-				return line[:80] + "..."
+-			}
+-			return line
++			return truncateOutput(line, 80)
+ 		}
+ 	}
+ 
+@@ -697,10 +694,7 @@ func summarizeFix(errorCmd, fixCmd string) string {
+ 		return "retrying the same command"
+ 	}
+ 	// Show the fix command, truncated
+-	if len(fixCmd) > 60 {
+-		return fixCmd[:60] + "..."
+-	}
+-	return fixCmd
++	return truncateOutput(fixCmd, 60)
+ }
+ 
+ // generateRules writes a .claude/rules/cli-corrections.md file.

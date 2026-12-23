@@ -1,0 +1,121 @@
+diff --git a/internal/display/gain_test.go b/internal/display/gain_test.go
+index 26fa678..3749c4b 100644
+--- a/internal/display/gain_test.go
++++ b/internal/display/gain_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"path/filepath"
+ 	"strings"
+ 	"testing"
++	"unicode/utf8"
+ 
+ 	"github.com/edouard-claude/snip/internal/config"
+ 	"github.com/edouard-claude/snip/internal/tracking"
+@@ -463,3 +464,42 @@ func captureGain(t *testing.T, tracker *tracking.Tracker, ecoCfg config.Economic
+ 	}
+ 	return buf.String()
+ }
++
++// TestRunGainTruncationKeepsRunesWhole verifies that a command longer than the
++// Command column is cut on a rune boundary: slicing at a byte offset split a
++// multi-byte rune and printed invalid UTF-8.
++func TestRunGainTruncationKeepsRunesWhole(t *testing.T) {
++	longCmd := "echo x" + strings.Repeat("é", 100)
++
++	for _, args := range [][]string{{"--top", "1"}, {"--history", "1"}} {
++		t.Run(args[0], func(t *testing.T) {
++			tracker := newTestTracker(t)
++			_ = tracker.Track(longCmd, "snip "+longCmd, 5000, 100, 200)
++
++			old := os.Stdout
++			r, w, err := os.Pipe()
++			if err != nil {
++				t.Fatal(err)
++			}
++			os.Stdout = w
++
++			runErr := RunGain(tracker, config.EconomicsConfig{}, args)
++
++			_ = w.Close()
++			var buf bytes.Buffer
++			_, _ = io.Copy(&buf, r)
++			os.Stdout = old
++
++			if runErr != nil {
++				t.Fatalf("unexpected error: %v", runErr)
++			}
++			out := buf.String()
++			if !strings.Contains(out, "...") {
++				t.Fatalf("expected the long command to be truncated:\n%s", out)
++			}
++			if !utf8.ValidString(out) {
++				t.Errorf("output is not valid UTF-8, a multi-byte rune was cut in half:\n%q", out)
++			}
++		})
++	}
++}
+diff --git a/internal/hookaudit/hookaudit_test.go b/internal/hookaudit/hookaudit_test.go
+index 227f9c2..651daf9 100644
+--- a/internal/hookaudit/hookaudit_test.go
++++ b/internal/hookaudit/hookaudit_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"strings"
+ 	"testing"
+ 	"time"
++	"unicode/utf8"
+ 
+ 	"github.com/edouard-claude/snip/internal/testutil"
+ )
+@@ -250,6 +251,16 @@ func TestTruncate(t *testing.T) {
+ 	}
+ }
+ 
++func TestTruncateKeepsRunesWhole(t *testing.T) {
++	got := truncate("echo x"+strings.Repeat("é", 30), 24)
++	if !utf8.ValidString(got) {
++		t.Errorf("truncate() = %q, a multi-byte rune was cut in half", got)
++	}
++	if want := "echo x" + strings.Repeat("é", 15) + "..."; got != want {
++		t.Errorf("truncate() = %q, want %q", got, want)
++	}
++}
++
+ func TestEnabled(t *testing.T) {
+ 	t.Setenv("SNIP_HOOK_AUDIT", "1")
+ 	if !Enabled() {
+diff --git a/internal/learn/learn_test.go b/internal/learn/learn_test.go
+index fec92eb..203dd9d 100644
+--- a/internal/learn/learn_test.go
++++ b/internal/learn/learn_test.go
+@@ -8,6 +8,7 @@ import (
+ 	"strings"
+ 	"testing"
+ 	"time"
++	"unicode/utf8"
+ 
+ 	"github.com/edouard-claude/snip/internal/testutil"
+ )
+@@ -297,6 +298,24 @@ func TestTruncateOutput(t *testing.T) {
+ 	}
+ }
+ 
++func TestTruncationKeepsRunesWhole(t *testing.T) {
++	long := strings.Repeat("é", 100)
++	cases := map[string]string{
++		"truncateOutput":       truncateOutput(long, 21),
++		"summarizeError":       summarizeError("Error: " + long),
++		"summarizeError/first": summarizeError("  x" + long),
++		"summarizeFix":         summarizeFix("go test", "go test x"+long),
++	}
++	for name, got := range cases {
++		if !strings.HasSuffix(got, "...") {
++			t.Errorf("%s() = %q, expected a truncated value", name, got)
++		}
++		if !utf8.ValidString(got) {
++			t.Errorf("%s() = %q, a multi-byte rune was cut in half", name, got)
++		}
++	}
++}
++
+ func TestScanIntegration(t *testing.T) {
+ 	dir := t.TempDir()
+ 

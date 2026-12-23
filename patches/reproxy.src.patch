@@ -1,0 +1,14 @@
+diff --git a/app/proxy/ssl.go b/app/proxy/ssl.go
+index dc68271..a10fffb 100644
+--- a/app/proxy/ssl.go
++++ b/app/proxy/ssl.go
+@@ -89,7 +89,8 @@ func (h *Http) redirectHandler() http.Handler {
+ 		if httpsPort == 443 {
+ 			portSuffix = ""
+ 		}
+-		newURL := fmt.Sprintf("https://%s%s%s", server, portSuffix, r.URL.Path)
++		// escaped path, the decoded one would turn %3F, %23 and %25 into ?, # and a bare %
++		newURL := fmt.Sprintf("https://%s%s%s", server, portSuffix, r.URL.EscapedPath())
+ 		if r.URL.RawQuery != "" {
+ 			newURL += "?" + r.URL.RawQuery
+ 		}

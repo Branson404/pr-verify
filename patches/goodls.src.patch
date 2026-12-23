@@ -1,0 +1,52 @@
+diff --git a/internal/goodls/app.go b/internal/goodls/app.go
+index ffe86f1..a1c4f38 100644
+--- a/internal/goodls/app.go
++++ b/internal/goodls/app.go
+@@ -3,6 +3,7 @@ package goodls
+ import (
+ 	"bufio"
+ 	"context"
++	"encoding/json"
+ 	"errors"
+ 	"fmt"
+ 	"io"
+@@ -411,7 +412,7 @@ func (p *Para) saveFile(res *http.Response) error {
+ 		return err
+ 	}
+ 
+-	resJSON := fmt.Sprintf("{\"Filename\": \"%s\", \"Type\": \"%s\", \"MimeType\": \"%s\", \"FileSize\": %d}", p.Filename, p.Kind, p.ContentType, fileInfo.Size())
++	resJSON := fmt.Sprintf("{\"Filename\": %s, \"Type\": %s, \"MimeType\": %s, \"FileSize\": %d}", jsonString(p.Filename), jsonString(p.Kind), jsonString(p.ContentType), fileInfo.Size())
+ 	p.mu.Lock()
+ 	*p.ResultJSONs = append(*p.ResultJSONs, resJSON)
+ 	if p.Disp && !p.MCPMode && !p.JSONOutput {
+@@ -422,6 +423,17 @@ func (p *Para) saveFile(res *http.Response) error {
+ 	return nil
+ }
+ 
++// jsonString : Quote s as a JSON string literal (without HTML escaping).
++func jsonString(s string) string {
++	var sb strings.Builder
++	enc := json.NewEncoder(&sb)
++	enc.SetEscapeHTML(false)
++	if err := enc.Encode(s); err != nil {
++		return `""`
++	}
++	return strings.TrimSuffix(sb.String(), "\n")
++}
++
+ // getFilename : Retrieve filename from header.
+ func (p *Para) getFilename(s *http.Response) error {
+ 	if len(s.Header["Content-Disposition"]) > 0 {
+diff --git a/internal/goodls/getfilesfromfolder.go b/internal/goodls/getfilesfromfolder.go
+index 1c7c5a0..4eb1169 100644
+--- a/internal/goodls/getfilesfromfolder.go
++++ b/internal/goodls/getfilesfromfolder.go
+@@ -296,7 +296,7 @@ func (p *Para) initDownloadZip(fileList *FileListDl) error {
+ 		return err
+ 	}
+ 
+-	resJSON := fmt.Sprintf("{\"Filename\": %q, \"Type\": \"zip\", \"MimeType\": \"application/zip\", \"FileSize\": %d}", filepath.Base(resolvedPath), stat.Size())
++	resJSON := fmt.Sprintf("{\"Filename\": %s, \"Type\": \"zip\", \"MimeType\": \"application/zip\", \"FileSize\": %d}", jsonString(filepath.Base(resolvedPath)), stat.Size())
+ 	p.mu.Lock()
+ 	if p.ResultJSONs != nil {
+ 		*p.ResultJSONs = append(*p.ResultJSONs, resJSON)

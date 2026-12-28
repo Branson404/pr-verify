@@ -1,0 +1,13 @@
+diff --git a/pkg/storage/fs/cataloger.go b/pkg/storage/fs/cataloger.go
+index aceab20..8954a25 100644
+--- a/pkg/storage/fs/cataloger.go
++++ b/pkg/storage/fs/cataloger.go
+@@ -58,7 +58,7 @@ func (s *storageImpl) Catalog(ctx context.Context, token string, pageSize int) (
+ 				return nil
+ 			}
+ 
+-			if fromVersion != "" && version <= fromVersion { // we must skip same version
++			if module == fromModule && version <= fromVersion {
+ 				return nil
+ 			}
+ 
